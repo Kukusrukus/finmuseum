@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Музей финансов — Купюра</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap');
+
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C96E;
+    --ink: #1A1208;
+    --parchment: #F2E8D0;
+    --parchment-dark: #D4C4A0;
+    --sepia: #8B6914;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--ink);
+    font-family: 'EB Garamond', serif;
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(201,168,76,0.07) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 80px; position: relative; }
+
+  /* HEADER */
+  .museum-header { text-align: center; margin-bottom: 44px; animation: fadeDown 0.7s ease both; }
+  .museum-label { font-family: 'Cormorant Garamond', serif; font-size: 11px; font-weight: 600; letter-spacing: 0.35em; color: var(--gold); text-transform: uppercase; margin-bottom: 10px; opacity: 0.8; }
+  .museum-title { font-family: 'Playfair Display', serif; font-size: clamp(26px,5vw,46px); font-weight: 900; color: var(--gold-light); line-height: 1.1; margin-bottom: 6px; }
+  .museum-subtitle { font-family: 'Cormorant Garamond', serif; font-size: clamp(15px,2.5vw,20px); font-weight: 300; font-style: italic; color: var(--parchment-dark); }
+  .ornament { display:flex; align-items:center; gap:14px; justify-content:center; margin:14px 0; color:var(--gold); opacity:0.45; font-size:16px; }
+  .ornament::before,.ornament::after { content:''; height:1px; width:70px; background:linear-gradient(to right,transparent,var(--gold)); }
+  .ornament::after { background:linear-gradient(to left,transparent,var(--gold)); }
+
+  /* CARDS */
+  .card { background:linear-gradient(145deg,rgba(242,232,208,0.05),rgba(242,232,208,0.02)); border:1px solid rgba(201,168,76,0.2); border-radius:4px; padding:28px; margin-bottom:16px; position:relative; animation:fadeUp 0.7s ease both; }
+  .card-corners span { position:absolute; width:18px; height:18px; border-color:var(--gold); border-style:solid; opacity:0.3; }
+  .card-corners span:nth-child(1){top:9px;left:9px;border-width:1px 0 0 1px}
+  .card-corners span:nth-child(2){top:9px;right:9px;border-width:1px 1px 0 0}
+  .card-corners span:nth-child(3){bottom:9px;left:9px;border-width:0 0 1px 1px}
+  .card-corners span:nth-child(4){bottom:9px;right:9px;border-width:0 1px 1px 0}
+  .section-label { font-family:'Cormorant Garamond',serif; font-size:11px; font-weight:600; letter-spacing:0.3em; color:var(--gold); text-transform:uppercase; margin-bottom:18px; opacity:0.7; }
+
+  /* UPLOAD */
+  .upload-zone { border:2px dashed rgba(201,168,76,0.22); border-radius:4px; padding:28px; text-align:center; cursor:pointer; transition:all 0.3s; }
+  .upload-zone:hover,.upload-zone.drag-over { border-color:rgba(201,168,76,0.55); background:rgba(201,168,76,0.04); }
+  .upload-zone.has-photo { border-style:solid; border-color:rgba(201,168,76,0.45); }
+  #fileInput { display:none; }
+  .photo-thumb { display:none; width:72px; height:72px; border-radius:50%; border:2px solid var(--gold); object-fit:cover; margin:0 auto 10px; box-shadow:0 0 18px rgba(201,168,76,0.28); }
+  .upload-icon { font-size:36px; margin-bottom:10px; display:block; }
+  .upload-title { font-family:'Playfair Display',serif; font-size:17px; color:var(--gold-light); margin-bottom:5px; }
+  .upload-desc { font-family:'Cormorant Garamond',serif; font-size:14px; font-style:italic; color:var(--parchment-dark); opacity:0.65; margin-bottom:14px; }
+
+  /* ERA GRID */
+  .era-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:9px; }
+  .era-card { background:rgba(242,232,208,0.03); border:1px solid rgba(201,168,76,0.14); border-radius:3px; padding:13px 9px; text-align:center; cursor:pointer; transition:all 0.3s; position:relative; }
+  .era-card.selected { border-color:var(--gold); background:rgba(201,168,76,0.09); }
+  .era-card.selected::after { content:'✓'; position:absolute; top:5px; right:7px; color:var(--gold); font-size:10px; }
+  .era-card:hover { border-color:rgba(201,168,76,0.38); background:rgba(242,232,208,0.05); }
+  .era-emoji { font-size:24px; display:block; margin-bottom:6px; }
+  .era-name { font-family:'Playfair Display',serif; font-size:12px; font-weight:700; color:var(--gold-light); display:block; margin-bottom:2px; }
+  .era-years { font-family:'Cormorant Garamond',serif; font-size:11px; font-style:italic; color:var(--parchment-dark); opacity:0.65; }
+
+  /* GENDER */
+  .gender-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; max-width:280px; margin:0 auto; }
+  .gender-card { background:rgba(242,232,208,0.03); border:1px solid rgba(201,168,76,0.14); border-radius:3px; padding:13px; text-align:center; cursor:pointer; transition:all 0.3s; position:relative; }
+  .gender-card.selected { border-color:var(--gold); background:rgba(201,168,76,0.09); }
+  .gender-card.selected::after { content:'✓'; position:absolute; top:5px; right:7px; color:var(--gold); font-size:10px; }
+  .gender-emoji { font-size:20px; display:block; margin-bottom:4px; }
+  .gender-name { font-family:'Cormorant Garamond',serif; font-size:14px; font-weight:600; color:var(--gold-light); }
+
+  /* BUTTONS */
+  .btn-primary { display:inline-block; background:linear-gradient(135deg,var(--gold) 0%,var(--gold-light) 50%,var(--gold) 100%); background-size:200% auto; color:var(--ink); font-family:'Cormorant Garamond',serif; font-size:14px; font-weight:600; letter-spacing:0.18em; text-transform:uppercase; padding:13px 32px; border:none; border-radius:2px; cursor:pointer; transition:all 0.4s; }
+  .btn-primary:hover { background-position:right center; box-shadow:0 6px 24px rgba(201,168,76,0.28); transform:translateY(-1px); }
+  .generate-section { text-align:center; margin:28px 0; animation:fadeUp 0.7s 0.25s ease both; }
+
+  /* LOADING */
+  .loading-overlay { display:none; text-align:center; padding:48px; }
+  .loading-spinner { width:52px; height:52px; border:2px solid rgba(201,168,76,0.18); border-top-color:var(--gold); border-radius:50%; animation:spin 1s linear infinite; margin:0 auto 18px; }
+  .loading-text { font-family:'Cormorant Garamond',serif; font-size:17px; font-style:italic; color:var(--parchment-dark); }
+  .loading-sub { font-size:13px; color:var(--sepia); margin-top:5px; opacity:0.65; }
+
+  /* BANKNOTE WRAP */
+  .banknote-section { display:none; animation:fadeUp 0.8s ease both; margin-bottom:24px; }
+  .banknote-label { font-family:'Playfair Display',serif; font-size:21px; font-weight:900; color:var(--gold-light); text-align:center; margin-bottom:5px; }
+  .banknote-sublabel { font-family:'Cormorant Garamond',serif; font-size:13px; font-style:italic; color:var(--parchment-dark); opacity:0.65; text-align:center; margin-bottom:16px; }
+  #banknoteCanvas { width:100%; border-radius:6px; box-shadow:0 20px 60px rgba(0,0,0,0.65), 0 0 0 1px rgba(201,168,76,0.18); display:block; }
+  .banknote-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .btn-share { display:inline-flex; align-items:center; gap:7px; background:transparent; border:1px solid rgba(201,168,76,0.28); color:var(--parchment-dark); font-family:'Cormorant Garamond',serif; font-size:13px; font-weight:600; letter-spacing:0.07em; padding:9px 20px; border-radius:2px; cursor:pointer; transition:all 0.3s; }
+  .btn-share:hover { border-color:var(--gold); background:rgba(201,168,76,0.09); color:var(--gold-light); }
+  .btn-restart { display:inline-flex; align-items:center; gap:6px; background:transparent; border:none; color:var(--sepia); font-family:'Cormorant Garamond',serif; font-size:13px; font-style:italic; cursor:pointer; transition:color 0.3s; padding:9px; }
+  .btn-restart:hover { color:var(--gold); }
+
+  /* PORTRAIT RESULT */
+  .result-portrait { display:none; background:linear-gradient(160deg,#2A1E0A,#1A1208); border:1px solid rgba(201,168,76,0.3); border-radius:4px; overflow:hidden; animation:fadeUp 0.8s ease both; margin-bottom:20px; }
+  .portrait-header { background:linear-gradient(135deg,rgba(201,168,76,0.13),rgba(201,168,76,0.04)); border-bottom:1px solid rgba(201,168,76,0.18); padding:18px 26px; display:flex; align-items:center; gap:14px; }
+  .portrait-badge { width:48px; height:48px; background:linear-gradient(135deg,var(--gold),var(--sepia)); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+  .portrait-era-title { font-family:'Playfair Display',serif; font-size:19px; font-weight:900; color:var(--gold-light); margin-bottom:2px; }
+  .portrait-era-sub { font-family:'Cormorant Garamond',serif; font-size:12px; font-style:italic; color:var(--parchment-dark); opacity:0.75; }
+  .portrait-body { padding:22px 26px; display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media(max-width:540px){.portrait-body{grid-template-columns:1fr}}
+  .psec-title { font-family:'Cormorant Garamond',serif; font-size:10px; font-weight:600; letter-spacing:0.28em; text-transform:uppercase; color:var(--gold); opacity:0.55; margin-bottom:8px; }
+  .psec-text { font-family:'EB Garamond',serif; font-size:14px; color:var(--parchment); line-height:1.65; }
+  .trait-item { display:flex; align-items:flex-start; gap:7px; margin-bottom:7px; }
+  .trait-icon { font-size:14px; flex-shrink:0; margin-top:1px; }
+  .trait-text { font-family:'EB Garamond',serif; font-size:13px; color:var(--parchment); line-height:1.5; }
+
+  /* FOOTER */
+  .museum-footer { text-align:center; margin-top:52px; padding-top:24px; border-top:1px solid rgba(201,168,76,0.09); }
+  .footer-logo { font-family:'Playfair Display',serif; font-size:12px; font-weight:700; color:var(--gold); opacity:0.4; }
+  .footer-tagline { font-family:'Cormorant Garamond',serif; font-size:11px; font-style:italic; color:var(--parchment-dark); opacity:0.3; margin-top:3px; }
+
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="museum-header">
+    <div class="museum-label">Финансовый университет при Правительстве РФ</div>
+    <h1 class="museum-title">Музей финансов</h1>
+    <div class="ornament">✦</div>
+    <div class="museum-subtitle">Твой портрет на исторической купюре</div>
+  </header>
+
+  <div class="card" id="step1" style="animation-delay:0.08s">
+    <div class="card-corners"><span></span><span></span><span></span><span></span></div>
+    <div class="section-label">① Загрузите фото</div>
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <img id="photoThumb" class="photo-thumb" alt="">
+      <span class="upload-icon" id="uploadIcon">🖼️</span>
+      <div class="upload-title" id="uploadTitle">Ваш портрет</div>
+      <div class="upload-desc">Фото лица — вы окажетесь на купюре</div>
+      <label class="btn-primary" style="font-size:12px;padding:10px 24px" onclick="event.stopPropagation();document.getElementById('fileInput').click()">Выбрать фото</label>
+      <input type="file" id="fileInput" accept="image/*" onchange="handlePhoto(event)">
+    </div>
+  </div>
+
+  <div class="card" id="step2" style="animation-delay:0.16s">
+    <div class="card-corners"><span></span><span></span><span></span><span></span></div>
+    <div class="section-label">② Выберите эпоху</div>
+    <div class="era-grid">
+      <div class="era-card selected" data-era="merchant" onclick="selectEra(this)"><span class="era-emoji">⚓</span><span class="era-name">Купец</span><span class="era-years">XVII–XVIII вв.</span></div>
+      <div class="era-card" data-era="banker1900" onclick="selectEra(this)"><span class="era-emoji">🎩</span><span class="era-name">Банкир модерна</span><span class="era-years">1890–1917</span></div>
+      <div class="era-card" data-era="nep" onclick="selectEra(this)"><span class="era-emoji">🏭</span><span class="era-name">Нэпман</span><span class="era-years">1920-е</span></div>
+      <div class="era-card" data-era="soviet" onclick="selectEra(this)"><span class="era-emoji">📋</span><span class="era-name">Главбух СССР</span><span class="era-years">1950–1980-е</span></div>
+      <div class="era-card" data-era="90s" onclick="selectEra(this)"><span class="era-emoji">💼</span><span class="era-name">Магнат 90-х</span><span class="era-years">1990-е</span></div>
+      <div class="era-card" data-era="digital" onclick="selectEra(this)"><span class="era-emoji">₿</span><span class="era-name">Крипто-визионер</span><span class="era-years">2010–сегодня</span></div>
+    </div>
+  </div>
+
+  <div class="card" id="step3" style="animation-delay:0.22s">
+    <div class="card-corners"><span></span><span></span><span></span><span></span></div>
+    <div class="section-label">③ Ваш образ</div>
+    <div class="gender-grid">
+      <div class="gender-card selected" data-gender="male" onclick="selectGender(this)"><span class="gender-emoji">🎩</span><span class="gender-name">Мужской</span></div>
+      <div class="gender-card" data-gender="female" onclick="selectGender(this)"><span class="gender-emoji">👒</span><span class="gender-name">Женский</span></div>
+    </div>
+  </div>
+
+  <div class="generate-section">
+    <button class="btn-primary" onclick="generate()" style="font-size:15px;padding:17px 48px">✦ Напечатать мою купюру ✦</button>
+  </div>
+
+  <div class="loading-overlay" id="loadingBlock">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Гравируем ваш портрет...</div>
+    <div class="loading-sub" id="loadingSub">Подбираем орнаменты эпохи</div>
+  </div>
+
+  <div class="result-portrait" id="resultPortrait">
+    <div class="portrait-header">
+      <div class="portrait-badge" id="rBadge">🎩</div>
+      <div><div class="portrait-era-title" id="rEraTitle">—</div><div class="portrait-era-sub" id="rEraSub">—</div></div>
+    </div>
+    <div class="portrait-body">
+      <div><div class="psec-title">Ваша история</div><div class="psec-text" id="rStory">—</div></div>
+      <div><div class="psec-title">Черты характера</div><div id="rTraits"></div></div>
+    </div>
+    <div class="portrait-body" style="padding-top:0">
+      <div><div class="psec-title">Ваше состояние</div><div class="psec-text" id="rWealth">—</div></div>
+      <div><div class="psec-title">Исторический факт</div><div class="psec-text" id="rFact">—</div></div>
+    </div>
+  </div>
+
+  <div class="banknote-section" id="banknoteSection">
+    <div class="banknote-label">✦ Ваша купюра ✦</div>
+    <div class="banknote-sublabel">Не является денежной купюрой · Билет Банка Музея Финансов</div>
+    <canvas id="banknoteCanvas" width="1200" height="560"></canvas>
+    <div class="banknote-actions">
+      <button class="btn-share" onclick="downloadBanknote()">⬇ Скачать PNG</button>
+      <button class="btn-share" onclick="shareTelegram()">✈️ Telegram</button>
+      <button class="btn-share" onclick="shareVK()">🔵 ВКонтакте</button>
+      <button class="btn-restart" onclick="restart()">↩ Создать новую</button>
+    </div>
+  </div>
+
+  <footer class="museum-footer">
+    <div class="footer-logo">Музей финансов · Финансовый университет</div>
+    <div class="footer-tagline">История денег — это история человечества</div>
+  </footer>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let selectedEra = 'merchant';
+let selectedGender = 'male';
+let photoDataURL = null;
+let photoBase64 = null;
+let currentResult = null;
+
+// ── ERA DATA ───────────────────────────────────────────────────────────────
+const ERAS = {
+  merchant: {
+    emoji:'⚓', title:'Купец первой гильдии', sub:'Российская империя, XVII–XVIII вв.',
+    bankName:'ГОСУДАРСТВЕННЫЙ АССИГНАЦIОННЫЙ БАНКЪ',
+    denom:'100', denomWord:'СТО РУБЛЕЙ',
+    year:'1762', series:'А—1762',
+    // Color scheme: aged green
+    bg1:'#2D4A20', bg2:'#1E3214', bg3:'#3D6028',
+    accent:'#8DC760', accentDark:'#5A8030',
+    paper:'#E8F0DC',
+    prompt:'русский купец первой гильдии XVII-XVIII века, торговец, меховщик'
+  },
+  banker1900: {
+    emoji:'🎩', title:'Банкир эпохи модерна', sub:'Российская империя, 1890–1917 гг.',
+    bankName:'ГОСУДАРСТВЕННЫЙ БАНКЪ РОССІЙСКОЙ ИМПЕРІИ',
+    denom:'500', denomWord:'ПЯТЬСОТ РУБЛЕЙ',
+    year:'1898', series:'ДЖ—4521',
+    // Dark blue-gold imperial
+    bg1:'#1A2B45', bg2:'#0E1E38', bg3:'#233A58',
+    accent:'#C9A84C', accentDark:'#8A6C20',
+    paper:'#EEE8D5',
+    prompt:'российский банкир или финансист эпохи модерна, конец XIX — начало XX века'
+  },
+  nep: {
+    emoji:'🏭', title:'Нэпман', sub:'Советская Россия, 1920-е гг.',
+    bankName:'ГОСУДАРСТВЕННЫЙ БАНКЪ С.С.С.Р.',
+    denom:'10', denomWord:'ДЕСЯТЬ ЧЕРВОНЦЕВ',
+    year:'1922', series:'НЭП—22',
+    // Warm red-brown constructivist
+    bg1:'#4A2010', bg2:'#361508', bg3:'#602818',
+    accent:'#D4872A', accentDark:'#8A5010',
+    paper:'#F5E8D0',
+    prompt:'нэпман, частный предприниматель советской России 1920-х годов'
+  },
+  soviet: {
+    emoji:'📋', title:'Главный бухгалтер СССР', sub:'Советский Союз, 1950–1980-е гг.',
+    bankName:'ГОСУДАРСТВЕННЫЙ БАНК СССР',
+    denom:'50', denomWord:'ПЯТЬДЕСЯТ РУБЛЕЙ',
+    year:'1961', series:'ТК—1961',
+    // Soviet teal-green
+    bg1:'#1A3A2C', bg2:'#102A1E', bg3:'#224E38',
+    accent:'#E8C040', accentDark:'#A08020',
+    paper:'#E4F0E8',
+    prompt:'главный бухгалтер советского предприятия или Госбанка СССР 1960-80-х годов'
+  },
+  '90s': {
+    emoji:'💼', title:'Финансовый магнат 90-х', sub:'Россия, 1990-е гг.',
+    bankName:'ЦЕНТРАЛЬНЫЙ БАНК РОССИЙСКОЙ ФЕДЕРАЦИИ',
+    denom:'1000', denomWord:'ОДНА ТЫСЯЧА РУБЛЕЙ',
+    year:'1995', series:'АА—9502',
+    // Deep violet-purple
+    bg1:'#28183C', bg2:'#1C1030', bg3:'#361E50',
+    accent:'#C060D0', accentDark:'#7030A0',
+    paper:'#F0E8F8',
+    prompt:'финансовый магнат или банкир России 1990-е годы, эпоха приватизации'
+  },
+  digital: {
+    emoji:'₿', title:'Крипто-визионер', sub:'Цифровая эпоха, 2010-е – сегодня',
+    bankName:'ДЕЦЕНТРАЛИЗОВАННЫЙ БАНК · МУЗЕЙ ФИНАНСОВ',
+    denom:'₿1', denomWord:'ОДИН БИТКОИН',
+    year:'2009', series:'BTC—0000',
+    // Midnight blue-orange
+    bg1:'#0A1828', bg2:'#061018', bg3:'#102030',
+    accent:'#F7931A', accentDark:'#A05808',
+    paper:'#E8F4FF',
+    prompt:'крипто-предприниматель и визионер цифровых финансов, 2010-е — 2020-е годы'
+  }
+};
+
+// ── UI INTERACTIONS ────────────────────────────────────────────────────────
+function selectEra(card) {
+  document.querySelectorAll('.era-card').forEach(c=>c.classList.remove('selected'));
+  card.classList.add('selected');
+  selectedEra = card.dataset.era;
+}
+function selectGender(card) {
+  document.querySelectorAll('.gender-card').forEach(c=>c.classList.remove('selected'));
+  card.classList.add('selected');
+  selectedGender = card.dataset.gender;
+}
+function handlePhoto(e) {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    photoDataURL = ev.target.result;
+    photoBase64 = ev.target.result.split(',')[1];
+    const th = document.getElementById('photoThumb');
+    th.src = photoDataURL; th.style.display = 'block';
+    document.getElementById('uploadIcon').style.display = 'none';
+    document.getElementById('uploadTitle').textContent = 'Фото загружено ✓';
+    document.getElementById('uploadZone').classList.add('has-photo');
+  };
+  r.readAsDataURL(f);
+}
+const uz = document.getElementById('uploadZone');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag-over')});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag-over'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag-over');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))handlePhoto({target:{files:[f]}})});
+
+// ── GENERATE ───────────────────────────────────────────────────────────────
+async function generate() {
+  const era = ERAS[selectedEra];
+  const gLabel = selectedGender==='male'?'мужчина':'женщина';
+  ['step1','step2','step3'].forEach(id=>document.getElementById(id).style.display='none');
+  document.querySelector('.generate-section').style.display='none';
+  document.getElementById('loadingBlock').style.display='block';
+
+  const msgs = ['Гравируем ваш портрет...','Наносим защитный узор...','Проставляем номинал...','Печатаем серийный номер...','Просушиваем краску...'];
+  let mi=0;
+  const t = setInterval(()=>{ document.getElementById('loadingSub').textContent=msgs[mi++%msgs.length]; },1100);
+
+  try {
+    const content = [];
+    if(photoBase64) content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:photoBase64}});
+    content.push({type:'text',text:`Ты — историк финансов. Пользователь — ${gLabel}.${photoBase64?' Посмотри на фото и ':' '}Создай финансовый портрет для роли: ${era.prompt}.
+Отвечай СТРОГО только валидным JSON без markdown, без пояснений:
+{
+  "title": "Громкий титул, 4-6 слов",
+  "story": "2-3 предложения с деталями эпохи",
+  "traits": ["🔥 Черта — краткое пояснение","🧠 Черта — пояснение","💎 Черта — пояснение"],
+  "wealth": "1-2 предложения — состояние в единицах эпохи",
+  "fact": "1 удивительный исторический факт",
+  "motto": "Девиз на купюру — торжественная фраза, 6-10 слов, заглавными буквами"
+}`});
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:900,messages:[{role:'user',content}]})});
+    const data = await resp.json();
+    const raw = data.content.map(i=>i.text||'').join('').replace(/```json|```/g,'').trim();
+    currentResult = JSON.parse(raw);
+  } catch(err) {
+    currentResult = getFallback(selectedEra);
+  }
+
+  clearInterval(t);
+  document.getElementById('loadingBlock').style.display='none';
+  showPortraitText(era, currentResult);
+  await drawBanknote(era, currentResult);
+}
+
+// ── PORTRAIT TEXT ──────────────────────────────────────────────────────────
+function showPortraitText(era, r) {
+  document.getElementById('rBadge').textContent=era.emoji;
+  document.getElementById('rEraTitle').textContent=r.title||era.title;
+  document.getElementById('rEraSub').textContent=era.sub;
+  document.getElementById('rStory').textContent=r.story;
+  document.getElementById('rWealth').textContent=r.wealth;
+  document.getElementById('rFact').textContent=r.fact;
+  const tr=document.getElementById('rTraits'); tr.innerHTML='';
+  (r.traits||[]).forEach(t=>{
+    const d=document.createElement('div'); d.className='trait-item';
+    const m=t.match(/^([\p{Emoji}])\s*(.*)/u);
+    d.innerHTML=m?`<span class="trait-icon">${m[1]}</span><span class="trait-text">${m[2]}</span>`:`<span class="trait-text">${t}</span>`;
+    tr.appendChild(d);
+  });
+  document.getElementById('resultPortrait').style.display='block';
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// BANKNOTE DRAWING — layered approach, nothing overlaps text
+// Canvas: 1200 × 560  (landscape, ~2.14:1 ratio like real banknotes)
+// Layout:
+//   [LEFT STRIP 0–40]   denomination strip
+//   [PORTRAIT 40–380]   photo oval + name below
+//   [CENTRE DIVIDER]    thin ornamental line
+//   [RIGHT BODY 400–1160] all text content, clearly zoned
+//   [RIGHT STRIP 1160–1200] denomination strip
+// Layers: 1-bg, 2-guilloche(bg only), 3-paper texture, 4-border, 5-content
+// ══════════════════════════════════════════════════════════════════════════
+async function drawBanknote(era, result) {
+  const canvas = document.getElementById('banknoteCanvas');
+  const ctx = canvas.getContext('2d');
+  const W=1200, H=560;
+
+  // 1) BACKGROUND — solid paper colour with subtle edge darkening
+  ctx.fillStyle = era.paper;
+  ctx.fillRect(0,0,W,H);
+
+  // Edge vignette (darker edges like real paper)
+  const vig = ctx.createRadialGradient(W/2,H/2,H*0.25, W/2,H/2,W*0.72);
+  vig.addColorStop(0,'rgba(0,0,0,0)');
+  vig.addColorStop(1,'rgba(0,0,0,0.22)');
+  ctx.fillStyle=vig; ctx.fillRect(0,0,W,H);
+
+  // Left colour strip (denomination sidebar)
+  const ls = ctx.createLinearGradient(0,0,52,0);
+  ls.addColorStop(0,era.bg1); ls.addColorStop(1,era.bg2);
+  ctx.fillStyle=ls; ctx.fillRect(0,0,52,H);
+
+  // Right colour strip
+  const rs = ctx.createLinearGradient(W-52,0,W,0);
+  rs.addColorStop(0,era.bg2); rs.addColorStop(1,era.bg1);
+  ctx.fillStyle=rs; ctx.fillRect(W-52,0,52,H);
+
+  // Top colour strip
+  const ts = ctx.createLinearGradient(0,0,0,42);
+  ts.addColorStop(0,era.bg1); ts.addColorStop(1,era.bg2);
+  ctx.fillStyle=ts; ctx.fillRect(52,0,W-104,42);
+
+  // Bottom colour strip
+  const bs = ctx.createLinearGradient(0,H-42,0,H);
+  bs.addColorStop(0,era.bg2); bs.addColorStop(1,era.bg1);
+  ctx.fillStyle=bs; ctx.fillRect(52,H-42,W-104,42);
+
+  // 2) GUILLOCHE — drawn ONLY in the paper area (between strips), subtle
+  drawGuillocheBackground(ctx, era, 52, 42, W-104, H-84);
+
+  // 3) DECORATIVE BORDERS
+  drawAllBorders(ctx, era, W, H);
+
+  // 4) LEFT STRIP — denom rotated
+  drawSideStrip(ctx, era, W, H, 'left');
+  drawSideStrip(ctx, era, W, H, 'right');
+  drawTopBottomStrips(ctx, era, W, H);
+
+  // 5) PORTRAIT AREA (left body zone: x=52…420)
+  await drawPortraitZone(ctx, era, result, 52, 42, 368, H-84);
+
+  // 6) CENTRAL ORNAMENTAL DIVIDER
+  drawCentralDivider(ctx, era, 420, 42, H-84);
+
+  // 7) RIGHT TEXT ZONE (x=440…W-52)
+  drawTextZone(ctx, era, result, 440, 42, W-52-440, H-84);
+
+  // 8) CORNER DENOMINATION BOXES
+  drawCornerDenomBoxes(ctx, era, W, H);
+
+  // 9) DISCLAIMER + SERIAL
+  drawBottomMeta(ctx, era, result, W, H);
+
+  document.getElementById('banknoteSection').style.display='block';
+  canvas.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── GUILLOCHE BACKGROUND ───────────────────────────────────────────────────
+function drawGuillocheBackground(ctx, era, x, y, w, h) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  ctx.globalAlpha = 0.09;
+  ctx.strokeStyle = era.accentDark;
+  ctx.lineWidth = 0.7;
+
+  // Concentric ovals centred in paper area
+  const cx=x+w*0.5, cy=y+h*0.5;
+  for(let r=20; r<700; r+=14){
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r*1.8, r, 0, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  // Secondary wave pattern (offset centre)
+  ctx.globalAlpha = 0.06;
+  const cx2=x+w*0.72, cy2=y+h*0.4;
+  for(let r=20; r<400; r+=16){
+    ctx.beginPath();
+    ctx.ellipse(cx2, cy2, r*1.4, r, 0, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  // Fine horizontal lines across whole paper
+  ctx.globalAlpha = 0.04;
+  ctx.lineWidth = 0.5;
+  for(let ly=y+8; ly<y+h; ly+=6){
+    ctx.beginPath(); ctx.moveTo(x,ly); ctx.lineTo(x+w,ly); ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// ── BORDERS ───────────────────────────────────────────────────────────────
+function drawAllBorders(ctx, era, W, H) {
+  ctx.save();
+  // Outer frame on the coloured strips
+  ctx.strokeStyle = era.accent;
+  ctx.lineWidth = 2.5;
+  ctx.globalAlpha = 0.9;
+  rr(ctx,4,4,W-8,H-8,2); ctx.stroke();
+
+  // Inner frame inside paper area
+  ctx.lineWidth = 1.2;
+  ctx.globalAlpha = 0.55;
+  rr(ctx,56,46,W-112,H-92,1); ctx.stroke();
+
+  // Second inner frame (tight)
+  ctx.lineWidth = 0.7;
+  ctx.globalAlpha = 0.3;
+  rr(ctx,60,50,W-120,H-100,1); ctx.stroke();
+
+  ctx.restore();
+}
+
+function rr(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r);
+  ctx.closePath();
+}
+
+// ── SIDE STRIPS ───────────────────────────────────────────────────────────
+function drawSideStrip(ctx, era, W, H, side) {
+  const x = side==='left'?0:W-52;
+  ctx.save();
+  ctx.translate(side==='left'?26:W-26, H/2);
+  ctx.rotate(side==='left'?-Math.PI/2:Math.PI/2);
+  ctx.fillStyle = era.accent;
+  ctx.globalAlpha = 0.95;
+  ctx.font = `bold 15px 'Georgia',serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline='middle';
+  ctx.letterSpacing='0.18em';
+  ctx.fillText(era.denom+'  ·  '+era.denom, 0, 0);
+  ctx.restore();
+
+  // Small ornament top & bottom of strip
+  ctx.save();
+  ctx.fillStyle=era.accent; ctx.globalAlpha=0.7;
+  ctx.font='18px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('✦', side==='left'?26:W-26, 22);
+  ctx.fillText('✦', side==='left'?26:W-26, H-22);
+  ctx.restore();
+}
+
+function drawTopBottomStrips(ctx, era, W, H) {
+  // TOP strip text
+  ctx.save();
+  ctx.fillStyle=era.accent; ctx.globalAlpha=0.9;
+  ctx.font=`bold 12px 'Georgia',serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(era.bankName, W/2, 21);
+  ctx.restore();
+
+  // BOTTOM strip: disclaimer + series + year
+  ctx.save();
+  ctx.fillStyle=era.accent; ctx.globalAlpha=0.85;
+  ctx.font=`10px 'Georgia',serif`;
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText(era.series, 68, H-21);
+  ctx.textAlign='right';
+  ctx.fillText(era.year, W-68, H-21);
+  ctx.textAlign='center';
+  ctx.font=`bold 10px 'Georgia',serif`;
+  ctx.fillText('НЕ ЯВЛЯЕТСЯ ДЕНЕЖНОЙ КУПЮРОЙ · БИЛЕТ БАНКА МУЗЕЯ ФИНАНСОВ', W/2, H-21);
+  ctx.restore();
+}
+
+// ── PORTRAIT ZONE ─────────────────────────────────────────────────────────
+async function drawPortraitZone(ctx, era, result, zx, zy, zw, zh) {
+  // Zone background — slightly tinted
+  ctx.save();
+  ctx.globalAlpha=0.12;
+  ctx.fillStyle=era.accentDark;
+  ctx.fillRect(zx,zy,zw,zh);
+  ctx.restore();
+
+  const cx = zx+zw/2;
+
+  // Portrait oval
+  const ow=130, oh=158;
+  const ox=cx, oy=zy+zh*0.42;
+
+  // Oval decorative ring (outer)
+  ctx.save();
+  ctx.strokeStyle=era.accent; ctx.lineWidth=1.5; ctx.globalAlpha=0.6;
+  ctx.beginPath(); ctx.ellipse(ox,oy,ow+16,oh+16,0,0,Math.PI*2); ctx.stroke();
+  ctx.lineWidth=0.7; ctx.globalAlpha=0.3;
+  ctx.beginPath(); ctx.ellipse(ox,oy,ow+22,oh+22,0,0,Math.PI*2); ctx.stroke();
+  ctx.restore();
+
+  // Oval shadow
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,0.45)'; ctx.shadowBlur=24;
+  ctx.beginPath(); ctx.ellipse(ox,oy,ow,oh,0,0,Math.PI*2);
+  ctx.fillStyle=era.bg2; ctx.fill();
+  ctx.restore();
+
+  // Portrait image inside clip
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(ox,oy,ow,oh,0,0,Math.PI*2); ctx.clip();
+  if(photoDataURL){
+    const img=new Image(); img.src=photoDataURL;
+    await new Promise(res=>{if(img.complete)res();else img.onload=res;});
+    const iw=img.naturalWidth,ih=img.naturalHeight;
+    const sc=Math.max((ow*2)/iw,(oh*2)/ih);
+    const dw=iw*sc,dh=ih*sc;
+    ctx.drawImage(img,ox-dw/2,oy-dh/2,dw,dh);
+    // Slight tint to match era palette
+    ctx.fillStyle=era.bg2; ctx.globalAlpha=0.28; ctx.fillRect(ox-ow,oy-oh,ow*2,oh*2);
+  } else {
+    // Hatching placeholder
+    ctx.fillStyle=era.bg2; ctx.fillRect(ox-ow,oy-oh,ow*2,oh*2);
+    ctx.strokeStyle=era.accentDark; ctx.lineWidth=1; ctx.globalAlpha=0.25;
+    for(let i=-oh*2;i<oh*2;i+=10){
+      ctx.beginPath(); ctx.moveTo(ox-ow+i,oy-oh); ctx.lineTo(ox-ow+i+oh*2,oy+oh); ctx.stroke();
+    }
+    ctx.fillStyle=era.accent; ctx.globalAlpha=0.4;
+    ctx.font=`90px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('👤',ox,oy);
+  }
+  ctx.restore();
+
+  // Oval border on top
+  ctx.save();
+  ctx.strokeStyle=era.accentDark; ctx.lineWidth=3; ctx.globalAlpha=0.9;
+  ctx.beginPath(); ctx.ellipse(ox,oy,ow,oh,0,0,Math.PI*2); ctx.stroke();
+  ctx.restore();
+
+  // Name / title below oval
+  const titleText = result.title||era.title;
+  ctx.save();
+  ctx.fillStyle=era.bg1; ctx.globalAlpha=1;
+  ctx.font=`bold 16px 'Georgia',serif`;
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  // Word-wrap into zone width
+  wrapCentred(ctx, titleText, cx, oy+oh+18, zw-20, 20, era.bg1);
+  ctx.restore();
+
+  // Era label above oval
+  ctx.save();
+  ctx.fillStyle=era.accentDark; ctx.globalAlpha=0.75;
+  ctx.font=`italic 12px 'Georgia',serif`;
+  ctx.textAlign='center'; ctx.textBaseline='bottom';
+  ctx.fillText(era.sub, cx, oy-oh-12);
+  ctx.restore();
+
+  // Museum logo at bottom of zone
+  ctx.save();
+  ctx.fillStyle=era.accentDark; ctx.globalAlpha=0.55;
+  ctx.font=`10px 'Georgia',serif`;
+  ctx.textAlign='center'; ctx.textBaseline='bottom';
+  ctx.fillText('МУЗЕЙ ФИНАНСОВ · ФИНАНСОВЫЙ УНИВЕРСИТЕТ', cx, zy+zh-10);
+  ctx.restore();
+}
+
+// ── CENTRAL DIVIDER ───────────────────────────────────────────────────────
+function drawCentralDivider(ctx, era, x, zy, zh) {
+  ctx.save();
+  ctx.strokeStyle=era.accentDark; ctx.lineWidth=1.5; ctx.globalAlpha=0.4;
+  ctx.beginPath(); ctx.moveTo(x,zy+10); ctx.lineTo(x,zy+zh-10); ctx.stroke();
+  ctx.lineWidth=0.5; ctx.globalAlpha=0.2;
+  ctx.beginPath(); ctx.moveTo(x-4,zy+10); ctx.lineTo(x-4,zy+zh-10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x+4,zy+10); ctx.lineTo(x+4,zy+zh-10); ctx.stroke();
+  // Centre ornament
+  ctx.fillStyle=era.accentDark; ctx.globalAlpha=0.5;
+  ctx.font='16px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('✦',x,zy+zh/2);
+  ctx.restore();
+}
+
+// ── TEXT ZONE ─────────────────────────────────────────────────────────────
+// Zones within text area:
+//   [TOP]    Bank name (large, ornate)                   y: 0–70
+//   [DENOM]  Big denomination + word denomination        y: 70–170
+//   [DIVIDER] thin line                                  y: 170–185
+//   [MOTTO]  Motto / inscription                        y: 185–230
+//   [DIVIDER] thin line                                  y: 230–245
+//   [STORY]  2-line history                              y: 245–310
+//   [TRAITS] 3 character traits                          y: 310–400
+//   [BOTTOM] Seal + ornaments                            y: 400–476
+function drawTextZone(ctx, era, result, zx, zy, zw, zh) {
+  const PAD = 24;
+  const tx = zx+PAD, tw = zw-PAD*2;
+  let cy = zy;
+
+  // ── BANK NAME ─────────────────────────────
+  cy += 20;
+  ctx.save();
+  ctx.fillStyle=era.bg1; ctx.globalAlpha=1;
+  ctx.font=`bold 14px 'Georgia',serif`;
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  wrapCentred(ctx, era.bankName, zx+zw/2, cy, tw, 17, era.bg1);
+  ctx.restore();
+  cy += 38;
+
+  // ── THIN DECORATIVE LINE ──────────────────
+  drawHRule(ctx, era, tx, cy, tw); cy+=14;
+
+  // ── BIG DENOMINATION ─────────────────────
+  // Number on LEFT, denomination word on RIGHT, both anchored
+  ctx.save();
+  ctx.fillStyle=era.bg1; ctx.globalAlpha=1;
+  // Big number left-aligned
+  ctx.font=`900 72px 'Georgia',serif`;
+  ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillText(era.denom, tx, cy);
+  // Denomination word right-aligned, vertically centered with number
+  ctx.font=`bold 15px 'Georgia',serif`;
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  ctx.fillText(era.denomWord, tx+tw, cy+36);
+  // Series small, below denomination word
+  ctx.font=`11px 'Georgia',serif`;
+  ctx.globalAlpha=0.45;
+  ctx.fillText(era.series, tx+tw, cy+58);
+  ctx.restore();
+  cy += 88;
+
+  // ── THIN LINE ────────────────────────────
+  drawHRule(ctx, era, tx, cy, tw); cy+=14;
+
+  // ── MOTTO ────────────────────────────────
+  const motto = result.motto||'БОГАТСТВО НАЦИИ — В ТРУДЕ И МУДРОСТИ';
+  ctx.save();
+  ctx.fillStyle=era.accentDark; ctx.globalAlpha=0.85;
+  ctx.font=`italic 14px 'Georgia',serif`;
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  wrapCentred(ctx, '« '+motto+' »', zx+zw/2, cy, tw, 18, era.accentDark);
+  ctx.restore();
+  cy += 38;
+
+  // ── THIN LINE ────────────────────────────
+  drawHRule(ctx, era, tx, cy, tw); cy+=12;
+
+  // ── STORY ────────────────────────────────
+  const story = result.story||'';
+  ctx.save();
+  ctx.fillStyle=era.bg1; ctx.globalAlpha=0.8;
+  ctx.font=`13px 'Georgia',serif`;
+  ctx.textAlign='left'; ctx.textBaseline='top';
+  wrapLeft(ctx, story, tx, cy, tw, 17, 3);
+  ctx.restore();
+  cy += 60;
+
+  // ── THIN LINE ────────────────────────────
+  drawHRule(ctx, era, tx, cy, tw); cy+=12;
+
+  // ── TRAITS ───────────────────────────────
+  ctx.save();
+  (result.traits||[]).slice(0,3).forEach((trait, i) => {
+    ctx.fillStyle=era.bg1; ctx.globalAlpha=0.75;
+    ctx.font=`13px 'Georgia',serif`;
+    ctx.textAlign='left'; ctx.textBaseline='top';
+    const short = trait.length>80?trait.substring(0,80)+'…':trait;
+    ctx.fillText('· '+short, tx, cy+i*20);
+  });
+  ctx.restore();
+  cy += 70;
+
+  // ── SEAL (bottom right of text zone) ─────
+  const sx=zx+zw-70, sy=zy+zh-80;
+  drawSeal(ctx, era, sx, sy);
+
+  // ── WEALTH snippet (bottom left) ─────────
+  ctx.save();
+  ctx.fillStyle=era.bg1; ctx.globalAlpha=0.55;
+  ctx.font=`italic 11px 'Georgia',serif`;
+  ctx.textAlign='left'; ctx.textBaseline='bottom';
+  const wshort=(result.wealth||'').split('.')[0]+'.';
+  wrapLeft(ctx, wshort, tx, zy+zh-50, tw*0.55, 14, 2);
+  ctx.restore();
+}
+
+// ── CORNER DENOMINATION BOXES ──────────────────────────────────────────────
+function drawCornerDenomBoxes(ctx, era, W, H) {
+  // 4 corners: inside the paper (outside the coloured strips)
+  const corners=[
+    {x:64, y:54, ax:'left',  ay:'top'},
+    {x:W-64,y:54, ax:'right', ay:'top'},
+    {x:64, y:H-54,ax:'left',  ay:'bottom'},
+    {x:W-64,y:H-54,ax:'right',ay:'bottom'},
+  ];
+  corners.forEach(({x,y,ax,ay}) => {
+    ctx.save();
+    ctx.fillStyle=era.accentDark; ctx.globalAlpha=0.9;
+    ctx.font=`bold 22px 'Georgia',serif`;
+    ctx.textAlign=ax; ctx.textBaseline=ay;
+    ctx.fillText(era.denom, x, y);
+    ctx.restore();
+  });
+}
+
+// ── DISCLAIMER + SERIAL ───────────────────────────────────────────────────
+function drawBottomMeta(ctx, era, result, W, H) {
+  // already drawn in top/bottom strips — nothing extra needed here
+  // Watermark-style diagonal text in paper area
+  ctx.save();
+  ctx.translate(W/2, H/2);
+  ctx.rotate(-25*Math.PI/180);
+  ctx.globalAlpha=0.022;
+  ctx.fillStyle=era.accentDark;
+  ctx.font=`bold 160px 'Georgia',serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(era.denom, 0, 0);
+  ctx.restore();
+}
+
+// ── CIRCULAR SEAL ─────────────────────────────────────────────────────────
+function drawSeal(ctx, era, cx, cy) {
+  const R=46;
+  ctx.save();
+  ctx.strokeStyle=era.accentDark; ctx.lineWidth=2; ctx.globalAlpha=0.65;
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+  ctx.lineWidth=1; ctx.globalAlpha=0.35;
+  ctx.beginPath(); ctx.arc(cx,cy,R-6,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle=era.accentDark; ctx.globalAlpha=0.65;
+  ctx.font=`bold 14px 'Georgia',serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('МФ', cx, cy-5);
+  ctx.font=`10px 'Georgia',serif`;
+  ctx.fillText('1919', cx, cy+9);
+  drawArcText(ctx,'МУЗЕЙ · ФИНАНСОВ ·',cx,cy,R-2,-Math.PI*0.8,Math.PI*0.8);
+  ctx.restore();
+}
+function drawArcText(ctx,text,cx,cy,r,sa,ea){
+  const chars=text.split('');
+  const ta=ea-sa, apa=ta/chars.length;
+  chars.forEach((ch,i)=>{
+    const a=sa+i*apa;
+    ctx.save();
+    ctx.translate(cx+r*Math.cos(a),cy+r*Math.sin(a));
+    ctx.rotate(a+Math.PI/2);
+    ctx.fillText(ch,0,0);
+    ctx.restore();
+  });
+}
+
+// ── HRULE ─────────────────────────────────────────────────────────────────
+function drawHRule(ctx, era, x, y, w) {
+  ctx.save();
+  ctx.strokeStyle=era.accentDark; ctx.lineWidth=1; ctx.globalAlpha=0.35;
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.stroke();
+  ctx.globalAlpha=0.12; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.stroke();
+  ctx.restore();
+}
+
+// ── TEXT HELPERS ──────────────────────────────────────────────────────────
+function wrapCentred(ctx, text, cx, y, maxW, lh, color) {
+  const words=text.split(' '); let line='';
+  words.forEach((w,i)=>{
+    const test=line+w+' ';
+    if(ctx.measureText(test).width>maxW && i>0){
+      ctx.fillText(line.trim(), cx, y); y+=lh; line=w+' ';
+    } else line=test;
+  });
+  ctx.fillText(line.trim(), cx, y);
+}
+function wrapLeft(ctx, text, x, y, maxW, lh, maxLines=99) {
+  const words=text.split(' '); let line=''; let lc=0;
+  for(let i=0;i<words.length;i++){
+    const test=line+words[i]+' ';
+    if(ctx.measureText(test).width>maxW && i>0){
+      ctx.fillText(line.trim(),x,y+lc*lh); line=words[i]+' '; lc++;
+      if(lc>=maxLines){ctx.fillText(line.trim()+'…',x,y+lc*lh);return;}
+    } else line=test;
+  }
+  ctx.fillText(line.trim(),x,y+lc*lh);
+}
+
+// ── FALLBACKS ─────────────────────────────────────────────────────────────
+function getFallback(era) {
+  const fb={
+    merchant:{title:'Тайный советник торговых путей',story:'Начав с торговли пушниной в Архангельске, вы сколотили состояние на Шёлковом пути. Ваши корабли бороздили Балтику.',traits:['🦁 Железная воля — никаких скидок','🧭 Чутьё на выгоду — видели прибыль в рисках','🤝 Купеческое слово — ценнее любой бумаги'],wealth:'47 000 рублей серебром, два торговых судна.',fact:'Купцы первой гильдии имели право ездить в карете с двумя лошадьми — официальный статус XVIII века.',motto:'ТОРГОВЫЙ ПУТЬ — ЧЕСТЬ КУПЦА И СЛАВА ОТЕЧЕСТВА'},
+    banker1900:{title:'Директор Петербургского акционерного банка',story:'Безупречный галстук, ещё более безупречная репутация. Финансировали железные дороги и лично знали Витте.',traits:['💎 Элегантность — баланс составляли каллиграфически','🎯 Точность — ни копейки сверх расчёта','🌐 Космополитизм — Париж и Берлин как родные'],wealth:'300 000 рублей золотом, акции трёх обществ.',fact:'К 1914 году в России действовало более 50 акционерных банков с мировым влиянием.',motto:'КРЕДИТ ЕСТЬ ДОВЕРИЕ А ДОВЕРИЕ ЕСТЬ ОСНОВАНИЕ БОГАТСТВА'},
+    nep:{title:'Артельщик и делец первой руки',story:'Когда все прятались, вы открыли артельную лавку. Первые годы НЭПа сделали вас богатым человеком.',traits:['🎭 Адаптивность — свой среди своих','📊 Практичность — только оборот','⚡ Скорость — решения быстрее политики'],wealth:'15 000 червонцев, доля в артели и магазин на Тверской.',fact:'В период НЭПа частники платили до 80% дохода в виде налогов.',motto:'ЧЕСТНЫЙ ТОРГ — ФУНДАМЕНТ НАРОДНОГО ХОЗЯЙСТВА'},
+    soviet:{title:'Контролёр Госбанка Союза ССР',story:'Хранитель плановой истины. Ваш закрытый сейф знал всё о заводе.',traits:['📐 Педантизм — ошибок не прощаете','🔒 Надёжность — тайна в надёжных руках','🧩 Системность — мир как баланс дебета и кредита'],wealth:'Оклад 180 рублей, квартира от завода, путёвка в Сочи.',fact:'После 1991 года переход с советского учёта на МСФО занял почти 10 лет.',motto:'СОЦИАЛИСТИЧЕСКАЯ КОПЕЙКА БЕРЕЖЁТ ГОСУДАРСТВЕННЫЙ РУБЛЬ'},
+    '90s':{title:'Президент коммерческого банка РФ',story:'Приватизационный ваучер стал стартовым капиталом. В 1995-м уже был собственный банк.',traits:['⚡ Скорость реакции — 30 секунд или поздно','🎲 Аппетит к риску — там где крах, вы видели шанс','🤺 Хладнокровие — нервы из стального проката'],wealth:'Пакет акций на $12 млн, офис в Москва-Сити.',fact:'За 1992–1994 годы в России приватизировано более 100 000 предприятий.',motto:'ВРЕМЯ ДЕНЬГИ СКОРОСТЬ КАПИТАЛ СМЕЛОСТЬ ПОБЕДА'},
+    digital:{title:'Визионер децентрализованных финансов',story:'Купили биткоин в 2015-м, продали рано, купили снова. Сегодня стартап в fintech и тысячи подписчиков.',traits:['🚀 Визионерство — живёте на 10 лет вперёд','🌐 Глобальность — часовой пояс не существует','🔄 Итерационность — провал это данные для следующей версии'],wealth:'Крипто-портфель $300K+, доля в двух стартапах.',fact:'Россия входит в топ-5 мировых рынков по объёму P2P-торговли криптовалютой.',motto:'КОД — НОВОЕ ЗОЛОТО ДОВЕРИЕ — НОВЫЙ БАНК'}
+  };
+  return fb[era]||fb.banker1900;
+}
+
+// ── SHARE / DOWNLOAD ──────────────────────────────────────────────────────
+function downloadBanknote(){
+  const c=document.getElementById('banknoteCanvas');
+  const a=document.createElement('a');
+  a.download=`muzey-finansov-${selectedEra}.png`;
+  a.href=c.toDataURL('image/png'); a.click();
+}
+function shareVK(){
+  window.open(`https://vk.com/share.php?url=${encodeURIComponent(location.href)}&title=${encodeURIComponent('Моя купюра — Музей финансов!')}`, '_blank');
+}
+function shareTelegram(){
+  window.open(`https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent('Мой портрет на купюре — Музей финансов 🏛️')}`, '_blank');
+}
+function restart(){
+  ['step1','step2','step3'].forEach(id=>document.getElementById(id).style.display='block');
+  document.querySelector('.generate-section').style.display='block';
+  document.getElementById('resultPortrait').style.display='none';
+  document.getElementById('banknoteSection').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
